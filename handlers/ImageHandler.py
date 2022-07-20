@@ -1,9 +1,22 @@
-from GameObject import GameObject
+from GameObjects.GameObject import GameObject
 import pygame
+import os
+import sys
+
+
+def resource_path(relative_path):
+    try:
+    # PyInstaller creates a temp folder and stores path in _MEIPASS
+        base_path = sys._MEIPASS
+    except Exception:
+        base_path = os.path.abspath(".")
+    return os.path.join(base_path, relative_path) 
+
 class ImageHandler(GameObject):
     def __init__(self, filePath, position, game) -> None:
         super().__init__(game)
-        self.image = pygame.image.load(filePath).convert_alpha()
+
+        self.image = pygame.image.load(resource_path(filePath)).convert_alpha()
         self.screen = game.screen
         self.position = position
         self.angle = 0

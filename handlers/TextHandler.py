@@ -2,7 +2,7 @@ import Colors
 from Colors import *
 import pygame
 
-from GameObject import GameObject
+from GameObjects.GameObject import GameObject
 
 class TextHandler(GameObject):
     def __init__(self, game, str, isOutline, basePosition, positionOffset, font) -> None:

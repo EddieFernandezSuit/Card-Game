@@ -1,5 +1,4 @@
-from winreg import DisableReflectionKey
-from GameObject import GameObject
+from GameObjects.GameObject import GameObject
 
 class TransformHandler(GameObject):
     def __init__(self, game, position) -> None:
