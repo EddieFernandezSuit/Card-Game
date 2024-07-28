@@ -33,7 +33,8 @@ def send_raw(socket_obj, data):
     socket_obj.sendall(data)
 
 # HOST = '172.232.161.132'
-HOST = 'REMOVED_IP'
+# HOST = 'REMOVED_IP'
+HOST = ''
 PORT = 7777
 
 
