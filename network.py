@@ -38,7 +38,7 @@ HOST = ''
 # HOST = '44.226.145.213'
 # HOST = 'REMOVED_IP'
 # HOST = ''
-PORT = 7777
+PORT = 5555
 
 
 class Server:
