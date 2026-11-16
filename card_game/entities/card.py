@@ -222,13 +222,18 @@ class Card(Entity):
         arrows = [Arrow(self.game, self, target) for target in targets]
         # Copy: TransformComponent mutates its position Vector2 in place.
         self.before_position = self.transform_component.position.copy()
+        home_position = self.before_position
+        if self.place == 'field' and self.emptyZone:
+            home_position = self.emptyZone.transform_component.position.copy()
+            self.before_position = home_position.copy()
         self.transform_component.direction = -arrows[0].transform_component.direction
         self.transform_component.speed = 2
 
         def stop():
             self.transform_component.speed = 0
             self.recoil_timer = None
-            self.transform_component.position = self.before_position
+            self.transform_component.position = home_position.copy()
+            self.transform_component.rect.topleft = self.transform_component.position
 
         def go_back():
             self.transform_component.direction = arrows[0].transform_component.direction
