@@ -17,7 +17,12 @@ class Zone(Entity):
         if not self.isFull and selected_card != None and self.playerNum == selected_card.playerNum and selected_card.place == 'hand':
             self.isFull = True
             selected_card.place = 'field'
-            selected_card.transform_component.position = self.transform_component.position
+            # Copy: the card's TransformComponent mutates its position in place,
+            # so sharing the zone's Vector2 would drag the zone along whenever
+            # the card moves (e.g. attack recoil), and the card would snap back
+            # to a drifted "home" position after attacking.
+            selected_card.transform_component.position = self.transform_component.position.copy()
+            selected_card.transform_component.rect.topleft = selected_card.transform_component.position
             selected_card_player = self.game.currentState.players[selected_card.playerNum]
             selected_card_player.field.append(selected_card)
             selected_card_player.stats['Mana'] -= selected_card.stats['Mana']
