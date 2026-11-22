@@ -8,6 +8,7 @@ from card_game.states.connect import create_connect_state
 from card_game.states.deck_builder import create_deck_builder_state
 from card_game.states.menu import create_menu_state
 from card_game.states.play import try_pass_turn
+from card_game.states.victory import create_victory_state
 
 
 def start(game):
@@ -26,6 +27,7 @@ def start(game):
             cardsToAdd=[],
         ),
         'connect': GameState(game, 'connect', create_connect_state),
+        'victory': GameState(game, 'victory', create_victory_state),
     }
     game.set_state('menu')
 

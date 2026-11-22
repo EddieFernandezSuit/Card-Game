@@ -6,7 +6,7 @@ from card_game.entities.zone import Zone
 from card_game.entities.text import Text
 from card_game.core.constants import *
 from card_game.core.paths import data_path
-from card_game.core.game import Game
+from card_game.states.victory import end_match
 import random
 import json
 
@@ -88,9 +88,8 @@ class Player(Entity):
             card.transform_component.position = card_position(self.game, index, self.num)
 
     def delete(self):
-        print(f'Player {self.num + 1} wins')
-        self.game.currentState.background_music.stop()
-        self.game = Game(self.game.start, self.game.update, self.game.draw)
+        # The player who died lost, so the other seat is the winner.
+        end_match(self.game, 1 - self.num)
     
     def convert_deck_to_card_names(self):
         list_of_card_names = [card.name for card in self.deck]

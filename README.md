@@ -30,7 +30,7 @@ This game plays similarly to Hearthstone and other popular online trading card g
 - Each player's mana and health are shown on the right of the screen.
 - Each unit costs mana to play.
 - Play units onto the battlefield and use them to fight your opponent's units and deal damage to your opponent's health.
-- The first player to reduce their opponent's health to zero wins.
+- The first player to reduce their opponent's health to zero wins. A victory screen announces the winner and lets you return to the main menu.
 
 Make sure to edit your deck before playing. The deck editor is available from the main menu.
 

@@ -23,10 +23,15 @@ class Arrow(Entity):
     def update(self):
         if(self.transform_component.rect.colliderect(self.target_object.transform_component.rect)):
             if self.used == 0:
-                self.target_object.impaledArrows.append(self)
-                self.origin_object.deal_damage(self.target_object)
                 self.used = 1
                 self.transform_component.speed = 0
-                self.game.currentState.arrowFlies = max(0, self.game.currentState.arrowFlies - 1)
+                # deal_damage can end the match and switch game.currentState to
+                # the victory screen. Update the counter on the play state this
+                # arrow belongs to, not on whichever state is active now.
+                state = self.state
+                if state is not None and hasattr(state, 'arrowFlies'):
+                    state.arrowFlies = max(0, state.arrowFlies - 1)
+                self.target_object.impaledArrows.append(self)
+                self.origin_object.deal_damage(self.target_object)
                 self.arrow_sound.set_volume(self.game.volume)
                 self.arrow_sound.play()

@@ -14,6 +14,12 @@ class GameState:
     def update_objects(self):
         for gameObject in self.gameObjects:
             gameObject.update()
+            # An update can end the match (or leave the game), swapping in a
+            # different state. Anything left in this list belongs to the old
+            # screen, so stop before it reads state attributes that no longer
+            # exist there.
+            if getattr(self.game, 'currentState', self) is not self:
+                break
         
     def create(self):
         self.create_state(self.game)

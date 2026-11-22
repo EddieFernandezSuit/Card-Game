@@ -77,6 +77,9 @@ def handle_game_message(game, msg_obj):
 def click_play(game):
     """Build the play state and start the match."""
     game.currentState = game.states['play']
+    # A rematch reuses this state, so drop entities left over from the last
+    # game before building the new board.
+    game.currentState.gameObjects.clear()
 
     connect_state = game.states['connect']
     if hasattr(connect_state, 'client'):

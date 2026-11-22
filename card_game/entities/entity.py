@@ -2,7 +2,11 @@
 class Entity:
     def __init__(self, game, *args, **kwargs) -> None:
         self.game = game
-        self.game_objects = getattr(game.currentState, 'gameObjects', [])
+        # Keep a reference to the state this entity lives in. A match-ending
+        # hit can switch game.currentState while this state's objects are still
+        # being updated, so entities must not assume it still points here.
+        self.state = getattr(game, 'currentState', None)
+        self.game_objects = getattr(self.state, 'gameObjects', [])
         self.game_objects.append(self)
         self.components = []
         self.on_init(*args, **kwargs)

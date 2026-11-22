@@ -37,8 +37,14 @@ from card_game.states.play import (
     on_click_leave_game,
     try_pass_turn,
 )
+from card_game.states.victory import (
+    back_to_menu,
+    create_victory_state,
+    end_match,
+)
 
 __all__ = [
+    'back_to_menu',
     'click_back_to_menu',
     'click_connect_text',
     'click_edit_deck_text',
@@ -49,7 +55,9 @@ __all__ = [
     'create_menu_state',
     'create_opponent_player',
     'create_room',
+    'create_victory_state',
     'disconnect_client',
+    'end_match',
     'get_opponent',
     'get_opponent_player_num',
     'handle_game_message',
