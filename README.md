@@ -21,6 +21,10 @@ python main.py
 
 On Windows, `run.bat` starts the server and two clients automatically.
 
+By default everything runs on `127.0.0.1`. To play across a network, set the
+`CARD_GAME_HOST` environment variable: `0.0.0.0` on the machine running the
+server, and the server's IP address on each client.
+
 ## Game Information
 
 This game plays similarly to Hearthstone and other popular online trading card games.

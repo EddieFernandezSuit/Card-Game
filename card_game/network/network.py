@@ -1,3 +1,4 @@
+import os
 import socket
 import threading
 import time
@@ -11,10 +12,10 @@ def get_ip():
     print("Your Computer Name is:" + hostname)
     print("Your Computer IP Address is:" + IPAddr)
 
-EDDIE_IP = 'REMOVED_IP'
-RACHEL_IP = 'REMOVED_IP'
-HOME_IP = '127.0.0.1'
-HOST = HOME_IP
+# Address the server binds to and clients connect to. Defaults to this
+# machine; set CARD_GAME_HOST to play across a network, e.g. the server's
+# LAN address on clients and 0.0.0.0 on the server.
+HOST = os.environ.get('CARD_GAME_HOST', '127.0.0.1')
 PORT = 8000
 
 
