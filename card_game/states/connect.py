@@ -7,14 +7,24 @@ from card_game.entities.background import Background
 from card_game.entities.clickable_text import ClickableText
 from card_game.entities.text import Text
 from card_game.entities.ui_container import UIContainer
-from card_game.network.network import Client
+from card_game.core.constants import LIGHT_RED
+from card_game.network.network import PORT, Client
 from card_game.network.session import disconnect_client
 from card_game.states.menu import click_back_to_menu
 from card_game.states.play import click_play
 
 
+def send_to_server(game, msg):
+    """Send a lobby message, doing nothing if the server was unreachable."""
+    client = getattr(game.currentState, 'client', None)
+    if client is None:
+        return False
+    client.send(msg)
+    return True
+
+
 def create_room(game):
-    game.currentState.client.send({'create_room': 'new_room'})
+    send_to_server(game, {'create_room': 'new_room'})
 
 
 def show_in_room(game, room_id):
@@ -35,8 +45,8 @@ def show_in_room(game, room_id):
 
 
 def click_on_room(game, room_id):
-    show_in_room(game, room_id)
-    game.currentState.client.send({'join_room': room_id})
+    if send_to_server(game, {'join_room': room_id}):
+        show_in_room(game, room_id)
 
 
 def update_lobby(game, msg):
@@ -76,6 +86,9 @@ def create_connect_state(game):
 
     if hasattr(game.currentState, 'client'):
         disconnect_client(game.currentState.client)
+    # Cleared so a failed reconnect below cannot leave the old, closed client
+    # in place for the lobby buttons to use.
+    game.currentState.client = None
 
     game.states['connect'].set(background=Background(game=game))
 
@@ -107,5 +120,15 @@ def create_connect_state(game):
             wait_for_clients=False,
         )
         game.currentState.client.send({'get_rooms': ''})
-    except Exception as error:
+    except OSError as error:
         print(error)
+        game.currentState.client = None
+        game.currentState.ui_container.insert_element(0, Text(
+            game,
+            # The host is left out so a friend's public IP never ends up in
+            # a screenshot or stream.
+            str=f"Can't reach the server (port {PORT}). "
+                'Start it, then go Back and reconnect.',
+            font_size='small',
+            color=LIGHT_RED,
+        ))
