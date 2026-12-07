@@ -74,22 +74,26 @@ def handle_game_message(game, msg_obj):
         attacker.attack(targets)
 
 
-def click_play(game):
-    """Build the play state and start the match."""
+def click_play(game, client=None):
+    """Build the play state and start the match.
+
+    ``client`` carries the opponent's moves: the lobby's network connection
+    by default, or a ComputerClient for an offline game.
+    """
+    if client is None:
+        client = getattr(game.states['connect'], 'client', None)
+
     game.currentState = game.states['play']
     # A rematch reuses this state, so drop entities left over from the last
     # game before building the new board.
     game.currentState.gameObjects.clear()
-
-    connect_state = game.states['connect']
-    if hasattr(connect_state, 'client'):
-        game.currentState.client = connect_state.client
+    game.currentState.client = client
 
     game.currentState.players = []
     game.get_opponent = get_opponent
 
-    if hasattr(connect_state, 'client'):
-        game.currentState.client.update_game_state = (
+    if client is not None:
+        client.update_game_state = (
             lambda msg_obj: handle_game_message(game, msg_obj)
         )
 

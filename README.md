@@ -12,6 +12,10 @@ python main.py
 # or: python -m card_game
 ```
 
+To play alone, choose **Play vs Computer** from the main menu. No server is
+needed: you are Player 1 and the computer plays Player 2 using the second
+deck in `data/decks.json`.
+
 To play online, start the server first and then launch two clients:
 
 ```bash
@@ -49,6 +53,7 @@ Make sure to edit your deck before playing. The deck editor is available from th
 ```text
 card_game/
   app.py              # Application bootstrap and frame update hook
+  ai/                 # Computer opponent for offline play
   server.py           # Server entry point
   core/               # Game loop, state, paths, constants, shared helpers
   components/         # Reusable entity behaviours (click, image, stats, transform)
