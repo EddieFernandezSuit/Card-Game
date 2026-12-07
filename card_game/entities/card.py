@@ -177,14 +177,8 @@ class Card(Entity):
 
     def update(self):
         font_height = self.statsText['Name'].height
-        ncount = 0
-        try:
-            for key, value in self.statsText.items():
-                self.statsText[key].transform_component.position = self.transform_component.position + pygame.Vector2(5,5 + font_height * ncount)
-                ncount += 1
-        except Exception as e:
-            print(e)
-            print(self)
+        for line, stat_text in enumerate(self.statsText.values()):
+            stat_text.transform_component.position = self.transform_component.position + pygame.Vector2(5, 5 + font_height * line)
         if self.recoil_timer:
             self.recoil_timer.update()
 

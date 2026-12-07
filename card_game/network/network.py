@@ -30,14 +30,18 @@ class NetworkObject:
         elif isinstance(self, Client):
             self.client.connect((HOST, port))
 
-        self.start_thread(self.on_thread)
+        self.thread = self.start_thread(self.on_thread)
 
     def create_socket(self) -> socket.socket:
         client_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         return client_socket
 
     def start_thread(self, target, args=()):
-        threading.Thread(target=target, args=args).start()
+        # Daemon threads end with the program, so closing the game window
+        # does not leave the process stuck on a blocking socket call.
+        thread = threading.Thread(target=target, args=args, daemon=True)
+        thread.start()
+        return thread
 
     def receive(self, socket_obj: socket.socket):
         """Receive exactly one newline-delimited JSON message.
@@ -206,7 +210,6 @@ class Server(NetworkObject):
                             self.send_safe(c, {'all_clients_connected': ''})
                 elif 'leave_game' in msg_obj:
                     self.remove_client_everywhere(client)
-                    self.next_room_id = int(self.next_room_id - .5)
                     if current_room:
                         send_room({'player_left': ''})
                     current_room = None

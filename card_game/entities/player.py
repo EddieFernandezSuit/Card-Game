@@ -12,7 +12,13 @@ import json
 
 
 class Player(Entity):
-    def __init__(self, game, num, cards_in_deck=[], deck=[]) -> None:
+    def __init__(self, game, num, cards_in_deck=None) -> None:
+        """Create a player.
+
+        cards_in_deck lists card names for a deck received from the opponent.
+        Without it, the deck is built from decks.json and, being the local
+        player's own deck, sent to the opponent.
+        """
         super().__init__(game)
 
         self.impaledArrows = []
@@ -43,12 +49,10 @@ class Player(Entity):
 
         self.zones = [Zone((card_position(self.game, y, num, 'field')), num, game) for y in range(5)]
 
-        if cards_in_deck:
+        if cards_in_deck is not None:
             self.create_deck_using_names(cards_in_deck)
         else:
             self.create_deck_using_json(data_path('decks.json'))
-        
-        if not deck:
             self.send_deck()
 
         for _ in range(4):
