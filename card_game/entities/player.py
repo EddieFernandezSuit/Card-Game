@@ -22,6 +22,7 @@ class Player(Entity):
         super().__init__(game)
 
         self.impaledArrows = []
+        self.fatigue = 0
         self.totalMana = int(num == 0)
         self.stats = {
             'Armor': 0,
@@ -41,8 +42,9 @@ class Player(Entity):
         ManaUI = [(mana_ui_x, 50), (mana_ui_x, game.SCREEN_HEIGHT - 100)]
 
         self.statsText = {
-            'Health': Text(game, position=ManaUI[self.num], font_size='large'),
-            'Mana': Text(game, position=(ManaUI[self.num][0], ManaUI[self.num][1] + game.fonts['large'].size('1')[1]), font_size='large'),
+            'Health': Text(game, position=ManaUI[self.num], font_size='large', color=HEALTH_COLOR),
+            'Mana': Text(game, position=(ManaUI[self.num][0], ManaUI[self.num][1] + game.fonts['large'].size('1')[1]),
+                         font_size='large', color=MANA_COLOR),
         }
 
         self.transform_component = self.statsText['Health'].transform_component
@@ -85,8 +87,19 @@ class Player(Entity):
             self.deck.pop(-1)
             self.hand[-1].transform_component.position = card_position(self.game, (len(self.hand)-1), self.num)
         
+    def take_fatigue(self):
+        """Lose health for starting a turn with an empty deck.
+
+        Each time costs 1 more than the last (1, 2, 3, ...), so a match where
+        both players run out of cards still ends.
+        """
+        self.fatigue += 1
+        self.stats_component.set_stat('Health', self.stats['Health'] - self.fatigue)
+        if self.stats['Health'] <= 0:
+            self.delete()
+
     def update(self):
-        self.statsText['Health'].str = f'Health: {self.stats["Health"]}'
+        self.statsText['Health'].str = f'Health: {max(0, self.stats["Health"])}'
         self.statsText['Mana'].str = f'Mana: {self.stats["Mana"]}/{self.totalMana}'
         for index, card in enumerate(self.hand):
             card.transform_component.position = card_position(self.game, index, self.num)

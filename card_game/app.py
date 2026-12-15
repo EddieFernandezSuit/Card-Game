@@ -39,6 +39,9 @@ def update(game):
     if particle_manager:
         particle_manager.update()
 
+    for overlay in getattr(game.currentState, 'overlays', []):
+        overlay.update()
+
     fps_text = getattr(game.currentState, 'fps_text', None)
     if fps_text:
         fps_text.str = f'FPS: {int(game.clock.get_fps())}'

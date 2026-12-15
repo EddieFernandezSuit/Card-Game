@@ -59,6 +59,9 @@ class PassTurnButton(Entity):
         turn_player.totalMana += 1
         turn_player.stats_component.set_stat('Mana', turn_player.totalMana)
 
-        if len(turn_player.hand) < 5 and turn_player.deck:
+        if not turn_player.deck:
+            # Last, because it can end the match and switch to the victory screen.
+            turn_player.take_fatigue()
+        elif len(turn_player.hand) < 5:
             turn_player.draw_card()
 

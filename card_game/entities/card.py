@@ -7,6 +7,7 @@ from card_game.entities.entity import Entity
 from card_game.entities.arrow import Arrow
 from card_game.entities.play_card_rectangle import PlayCardRectangle
 from card_game.entities.selected_text import SelectedCardMarker
+from card_game.entities.stat_icon import StatIcon, layout_stat_lines, make_stat_lines
 from card_game.entities.target_highlight import TargetHighlight
 from card_game.core.constants import *
 from card_game.core.paths import asset_path, data_path
@@ -39,13 +40,9 @@ class Card(Entity):
             StatsComponent(self, self.stats)
         )
 
-        self.statsText = {key: Text(self.game, f'{value}' if key == 'Name' else f'{value} {key}', font_size='small')
-            for key, value in self.stats.items() 
-            if key != 'Growth Type' and value != 0 and key != 'base_health'}
-
+        # Each stat shows as an icon and a number; the name line has no icon.
+        self.statsText, self.statIcons = make_stat_lines(self.game, self.stats, self.stat_label)
         self.statsText[self.stats['Growth Type']].color = LIGHTCYAN
-        # self.statsText['Health'].color = GREEN
-        # self.statsText['Damage'].color = RED
 
         self.play_rectangle = PlayCardRectangle(self.game, self)
         # Created last so it is drawn after this card's image, otherwise the
@@ -163,9 +160,22 @@ class Card(Entity):
             bird_sound.play()
             # pygame.mixer.Sound(BIRD_SOUND_FILE).play()
 
+    def stat_label(self, value):
+        """Text shown beside a stat's icon on the card."""
+        return str(value)
+
+    def add_stat_line(self, stat):
+        """Show a stat that was hidden because it started at 0."""
+        self.statsText[stat] = Text(self.game, font_size='small')
+        self.statIcons[stat] = StatIcon(self.game, stat)
+        if stat == self.stats['Growth Type']:
+            self.statsText[stat].color = LIGHTCYAN
+
     def on_delete(self):
         for statsText in self.statsText:
             self.statsText[statsText].delete()
+        for icon in self.statIcons.values():
+            icon.delete()
 
         for arrow in self.impaledArrows:
             arrow.delete()
@@ -177,9 +187,8 @@ class Card(Entity):
         self.target_highlight.delete()
 
     def update(self):
-        font_height = self.statsText['Name'].height
-        for line, stat_text in enumerate(self.statsText.values()):
-            stat_text.transform_component.position = self.transform_component.position + pygame.Vector2(5, 5 + font_height * line)
+        layout_stat_lines(self.transform_component.position, self.statsText,
+                          self.statIcons, self.statsText['Name'].height)
         if self.recoil_timer:
             self.recoil_timer.update()
 

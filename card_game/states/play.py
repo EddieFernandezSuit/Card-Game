@@ -12,6 +12,8 @@ from card_game.core.players import (
     place_player_at_num,
 )
 from card_game.entities.background import Background
+from card_game.entities.card_preview import CardPreview
+from card_game.entities.turn_indicator import TurnIndicator
 from card_game.entities.clickable_text import ClickableText
 from card_game.entities.pass_turn_button import PassTurnButton
 from card_game.entities.player import Player
@@ -107,6 +109,9 @@ def click_play(game, client=None, rematch=None):
         'players': game.currentState.players,
         'arrowFlies': 0,
         'match_stats': new_match_stats(),
+        # Drawn after every entity each frame (see app.update), so they stay
+        # on top of cards created later in the match. Preview last: topmost.
+        'overlays': [TurnIndicator(game), CardPreview(game)],
         'rematch': rematch,
         'background_music': pygame.mixer.Sound(asset_path('sounds/background_music.mp3')),
         'pm': ParticleManager(game),

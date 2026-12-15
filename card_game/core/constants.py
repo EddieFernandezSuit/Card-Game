@@ -17,5 +17,8 @@ PURPLE = (138, 43, 226)
 ORANGE = (255, 165, 0)
 WHITE = (255, 255, 255)
 LIGHTCYAN = (180,255,255)
+# Player health and mana labels, matching the heart and crystal stat icons
+HEALTH_COLOR = (255, 95, 105)
+MANA_COLOR = (95, 165, 255)
 
 CARD_SIZE = 160

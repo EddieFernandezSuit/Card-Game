@@ -95,6 +95,8 @@ class _NoSocket:
 class ComputerClient:
     """Offline replacement for network.Client that plays seat 1 itself."""
 
+    is_computer = True
+
     def __init__(self, game, think_frames=THINK_FRAMES):
         self.game = game
         self.client_id = HUMAN_SEAT
