@@ -3,6 +3,7 @@ import pygame
 from card_game.components.image_component import ImageComponent
 from card_game.components.click_component import ClickComponent
 from card_game.components.transform_component import TransformComponent
+from card_game.core.match_stats import record
 from card_game.core.paths import asset_path
 
 class PassTurnButton(Entity):
@@ -43,6 +44,7 @@ class PassTurnButton(Entity):
                 card.attackUsed = 0
 
         self.game.currentState.turn = self.game.currentState.turn == 0
+        record(self.game.currentState, 'turns')
         file_path = asset_path(
             'images',
             'pass_turn_cyan.png' if self.game.currentState.turn == self.game.currentState.client.client_id else 'PassTurn.png',

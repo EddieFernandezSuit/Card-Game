@@ -19,7 +19,7 @@ def click_connect_text(game):
 
 
 def click_play_computer(game):
-    click_play(game, ComputerClient(game))
+    click_play(game, ComputerClient(game), rematch=lambda: click_play_computer(game))
 
 
 def click_back_to_menu(game):

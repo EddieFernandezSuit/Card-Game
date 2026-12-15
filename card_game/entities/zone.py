@@ -1,6 +1,7 @@
 from card_game.entities.entity import Entity
 from card_game.components.click_component import ClickComponent
 from card_game.components.transform_component import TransformComponent
+from card_game.core.match_stats import record
 
 class Zone(Entity):
     def __init__(self, position=(0,0), playerNum=0, game=None):
@@ -28,4 +29,5 @@ class Zone(Entity):
             selected_card_player.stats['Mana'] -= selected_card.stats['Mana']
             selected_card_player.hand.remove(selected_card)
             selected_card.emptyZone = self
+            record(self.game.currentState, 'played', selected_card.playerNum)
             self.game.currentState.selectedCard = None

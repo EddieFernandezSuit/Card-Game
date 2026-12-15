@@ -11,6 +11,7 @@ from card_game.entities.target_highlight import TargetHighlight
 from card_game.core.constants import *
 from card_game.core.paths import asset_path, data_path
 from card_game.core import timer
+from card_game.core.match_stats import record
 import pygame
 import json
 import datetime
@@ -199,6 +200,8 @@ class Card(Entity):
                     self.stats_component.set_stat(stat, self.stats[stat] + (target.stats['base_health'] if stat == 'Health' else target.stats[stat]), delay=i * 1000)
             
             self.stats_component.set_stat(self.stats['Growth Type'], self.stats[self.stats['Growth Type']] + 1)
+            if isinstance(target, Card):
+                record(self.state, 'destroyed', self.playerNum)
             target.delete()
 
     def attack(self, targets):

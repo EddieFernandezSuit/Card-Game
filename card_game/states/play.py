@@ -3,6 +3,7 @@
 import pygame
 
 from card_game.core.constants import WHITE
+from card_game.core.match_stats import new_match_stats
 from card_game.core.particle_manager import ParticleManager
 from card_game.core.paths import asset_path
 from card_game.core.players import (
@@ -74,11 +75,12 @@ def handle_game_message(game, msg_obj):
         attacker.attack(targets)
 
 
-def click_play(game, client=None):
+def click_play(game, client=None, rematch=None):
     """Build the play state and start the match.
 
     ``client`` carries the opponent's moves: the lobby's network connection
-    by default, or a ComputerClient for an offline game.
+    by default, or a ComputerClient for an offline game. ``rematch``, if
+    given, starts another match; the victory screen offers it as Play Again.
     """
     if client is None:
         client = getattr(game.states['connect'], 'client', None)
@@ -104,6 +106,8 @@ def click_play(game, client=None):
         'selectedCard': None,
         'players': game.currentState.players,
         'arrowFlies': 0,
+        'match_stats': new_match_stats(),
+        'rematch': rematch,
         'background_music': pygame.mixer.Sound(asset_path('sounds/background_music.mp3')),
         'pm': ParticleManager(game),
         'fps_text': Text(game, 'FPS: 0', (10, 10), 'small', WHITE),

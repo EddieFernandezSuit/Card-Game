@@ -110,3 +110,31 @@ def test_computer_wins_against_a_player_who_only_passes(game):
 
     assert game.currentState is game.states['victory']
     assert game.states['victory'].winner_num == 1
+
+
+def test_match_stats_count_turns_and_plays(game):
+    """The stats the victory screen shows are counted during a real match."""
+    game.events = []
+    game.screen = pygame.Surface((game.SCREEN_WIDTH, game.SCREEN_HEIGHT))
+    game.states = {
+        'play': GameState(game, 'play'),
+        'connect': GameState(game, 'connect'),
+        'victory': GameState(game, 'victory', lambda game: None),
+    }
+    game.set_state = lambda name: setattr(game, 'currentState', game.states[name])
+
+    click_play(game, ComputerClient(game, think_frames=1))
+    play_state = game.states['play']
+    for _ in range(20000):
+        if game.currentState is not play_state:
+            break
+        play_state.update_objects()
+        play_state.process_network()
+        if play_state.turn == 0 and not play_state.arrowFlies:
+            try_pass_turn(game)
+
+    stats = play_state.match_stats
+    assert stats['turns'] > 1
+    assert stats['played'][0] == 0  # The human only passed
+    assert stats['played'][1] > 0
+    assert game.states['victory'].summary['health'][0] == 0
