@@ -223,7 +223,7 @@ class Card(Entity):
         """Changes unroll to the right of the stat's number, over the art."""
         if stat not in self.statIcons:
             return None
-        # Measured at the pulse size, so the growing number doesn't hit the scroll
+        # Measured at the pulse size, so the growing number doesn't hit the popup
         return beside_number(self.statsText[stat], self.game.fonts['medium'])
 
     def flash_stat(self, stat, change):

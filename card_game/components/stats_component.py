@@ -12,7 +12,7 @@ class StatsComponent(Entity):
     """Changes an entity's stats and shows each change on screen.
 
     The value changes at once, because game rules read it. What the player
-    sees (the number on the card, a scroll unrolling beside that stat, a pulse,
+    sees (the number on the card, a popup sliding out beside that stat, a pulse,
     a shake when hit) happens together a moment later, one change at a time.
 
     The entity can provide, all optional:

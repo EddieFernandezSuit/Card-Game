@@ -248,3 +248,63 @@ def test_player_health_and_mana_labels_have_their_own_colours(game):
 
     assert player.statsText['Health'].color == HEALTH_COLOR
     assert player.statsText['Mana'].color == MANA_COLOR
+
+
+def banner_widths(game, indicator, frames):
+    widths = []
+    for _ in range(frames):
+        indicator.update()
+        widths.append(indicator.banner_rect.width if indicator.banner_rect else 0)
+    return widths
+
+
+def test_turn_banner_is_a_scroll_that_unrolls_from_the_centre_then_rolls_up(game):
+    from card_game.entities.turn_indicator import BANNER_FRAMES, ROLL_UP_FRAMES, UNROLL_FRAMES
+
+    setup_match(game)
+    game.screen = pygame.Surface((game.SCREEN_WIDTH, game.SCREEN_HEIGHT))
+    indicator = TurnIndicator(game)
+    indicator.update()
+    game.currentState.turn = 1
+
+    opening = banner_widths(game, indicator, UNROLL_FRAMES)
+    assert opening == sorted(opening) and opening[0] < opening[-1]
+    assert abs(indicator.banner_rect.centerx - game.SCREEN_WIDTH / 2) <= 1  # Opens from the middle
+
+    held = banner_widths(game, indicator, BANNER_FRAMES - UNROLL_FRAMES - ROLL_UP_FRAMES)
+    assert len(set(held)) == 1 and held[0] >= opening[-1]
+    assert held[0] < game.SCREEN_WIDTH  # A scroll, not a full-width band
+
+    closing = banner_widths(game, indicator, ROLL_UP_FRAMES)
+    assert closing == sorted(closing, reverse=True)
+    indicator.update()
+    assert indicator.banner_rect is None  # Gone once rolled up
+
+
+def test_turn_banner_is_parchment_with_dark_ink(game):
+    from card_game.entities.scroll import PARCHMENT
+    from card_game.entities.turn_indicator import THEIR_TURN_INK, UNROLL_FRAMES
+
+    setup_match(game)
+    game.screen = pygame.Surface((game.SCREEN_WIDTH, game.SCREEN_HEIGHT))
+    indicator = TurnIndicator(game)
+    indicator.update()
+    game.currentState.turn = 1
+    for _ in range(UNROLL_FRAMES + 1):
+        indicator.update()
+
+    area = indicator.banner_rect
+    colors = {tuple(game.screen.get_at((x, y)))[:3]
+              for x in range(area.left, area.right, 2) for y in range(area.top, area.bottom, 2)}
+    assert PARCHMENT in colors
+    assert THEIR_TURN_INK in colors
+
+
+def test_scroll_open_amount_unrolls_holds_and_rolls_up():
+    from card_game.entities.scroll import open_amount
+
+    assert open_amount(0, 100, 10, 10) == 0
+    assert 0 < open_amount(5, 100, 10, 10) < 1
+    assert open_amount(50, 100, 10, 10) == 1
+    assert 0 < open_amount(95, 100, 10, 10) < 1
+    assert open_amount(100, 100, 10, 10) == 0

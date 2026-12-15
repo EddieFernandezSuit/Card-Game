@@ -125,7 +125,7 @@ class Player(Entity):
         if text is None:
             return None
         if stat == 'Mana':
-            # Mana shows as "2/5"; place the scroll after the whole label.
+            # Mana shows as "2/5"; start the popup after the whole label.
             text.str = f'{self.stats["Mana"]}/{self.totalMana}'
         return beside_number(text)
 
