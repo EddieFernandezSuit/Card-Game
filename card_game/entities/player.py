@@ -3,12 +3,18 @@ from card_game.components.stats_component import StatsComponent
 from card_game.entities.entity import Entity
 from card_game.entities.card import Card
 from card_game.entities.zone import Zone
+from card_game.entities.stat_icon import StatIcon
 from card_game.entities.text import Text
 from card_game.core.constants import *
 from card_game.core.paths import data_path
 from card_game.states.victory import end_match
 import random
 import json
+
+PLAYER_ICON_SIZE = 34
+PLAYER_ICON_GAP = 10
+PLAYER_POPUP_GAP = 6
+PLAYER_FLASH_FRAMES = 30
 
 
 class Player(Entity):
@@ -23,6 +29,7 @@ class Player(Entity):
 
         self.impaledArrows = []
         self.fatigue = 0
+        self.stat_flash = {}
         self.totalMana = int(num == 0)
         self.stats = {
             'Armor': 0,
@@ -41,11 +48,19 @@ class Player(Entity):
         mana_ui_x = game.SCREEN_WIDTH - mana_ui_x_offset
         ManaUI = [(mana_ui_x, 50), (mana_ui_x, game.SCREEN_HEIGHT - 100)]
 
+        # Each stat is an icon followed by its number, like the stats on cards.
+        line_height = game.fonts['large'].size('1')[1]
+        x, y = ManaUI[self.num]
+        text_x = x + PLAYER_ICON_SIZE + PLAYER_ICON_GAP
+        icon_offset = (line_height - PLAYER_ICON_SIZE) / 2
         self.statsText = {
-            'Health': Text(game, position=ManaUI[self.num], font_size='large', color=HEALTH_COLOR),
-            'Mana': Text(game, position=(ManaUI[self.num][0], ManaUI[self.num][1] + game.fonts['large'].size('1')[1]),
-                         font_size='large', color=MANA_COLOR),
+            'Health': Text(game, position=(text_x, y), font_size='large', color=HEALTH_COLOR),
+            'Mana': Text(game, position=(text_x, y + line_height), font_size='large', color=MANA_COLOR),
         }
+        self.statIcons = {}
+        for line, stat in enumerate(self.statsText):
+            self.statIcons[stat] = StatIcon(game, stat, size=PLAYER_ICON_SIZE)
+            self.statIcons[stat].position = pygame.Vector2(x, y + line_height * line + icon_offset)
 
         self.transform_component = self.statsText['Health'].transform_component
 
@@ -98,9 +113,31 @@ class Player(Entity):
         if self.stats['Health'] <= 0:
             self.delete()
 
+    # Stat-change feedback (used by StatsComponent)
+    popup_font = 'medium'
+    popup_direction = -1  # Slide left, away from the number
+
+
+    def stat_label(self, value):
+        return str(value)  # update() rewrites the labels every frame anyway
+
+    def stat_anchor(self, stat):
+        """Changes start just left of the stat's icon and slide left."""
+        icon = self.statIcons.get(stat)
+        return icon.position + pygame.Vector2(-PLAYER_POPUP_GAP, 0) if icon is not None else None
+
+    def flash_stat(self, stat, change):
+        if change and stat in self.statsText:
+            self.stat_flash[stat] = PLAYER_FLASH_FRAMES
+
     def update(self):
-        self.statsText['Health'].str = f'Health: {max(0, self.stats["Health"])}'
-        self.statsText['Mana'].str = f'Mana: {self.stats["Mana"]}/{self.totalMana}'
+        self.statsText['Health'].str = str(max(0, self.stats['Health']))
+        self.statsText['Mana'].str = f'{self.stats["Mana"]}/{self.totalMana}'
+        for stat, base_color in (('Health', HEALTH_COLOR), ('Mana', MANA_COLOR)):
+            frames = self.stat_flash.get(stat, 0)
+            self.statsText[stat].color = WHITE if frames > 0 else base_color
+            if frames > 0:
+                self.stat_flash[stat] = frames - 1
         for index, card in enumerate(self.hand):
             card.transform_component.position = card_position(self.game, index, self.num)
 

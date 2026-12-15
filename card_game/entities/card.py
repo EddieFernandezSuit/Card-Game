@@ -15,14 +15,27 @@ from card_game.core import timer
 from card_game.core.match_stats import record
 import pygame
 import json
-import datetime
+import math
+
+# Stat-change feedback, in frames and pixels
+FLASH_FRAMES = 40   # how long a changed number stays highlighted
+GROW_FRAMES = 14    # how long it is drawn bigger at the start
+SHAKE_FRAMES = 18
+SHAKE_PIXELS = 5
+DAMAGED_COLOR = LIGHT_RED
+BUFFED_COLOR = LIGHT_GREEN
 
 class Card(Entity):
     def on_init(self, playerNum, name) -> None:
         card_data = json.load(open(data_path('card_data.json')))
         self.name = name
         self.stats = card_data[name]
+        # Starting values: a stat below its start shows red, above it green.
+        self.base_stats = dict(self.stats)
         self.stats['base_health'] = self.stats['Health']
+        self.stat_flash = {}  # stat -> [frames_left, color] while it pulses
+        self.hit_frames = 0  # counts down while the card shakes from a hit
+        self.shake_offset = pygame.Vector2(0, 0)
         self.playerNum = playerNum
         self.place = 'hand'
         self.attackUsed = 0
@@ -41,8 +54,9 @@ class Card(Entity):
         )
 
         # Each stat shows as an icon and a number; the name line has no icon.
-        self.statsText, self.statIcons = make_stat_lines(self.game, self.stats, self.stat_label)
-        self.statsText[self.stats['Growth Type']].color = LIGHTCYAN
+        self.statsText, self.statIcons, self.statBacking = make_stat_lines(
+            self.game, self.stats, self.stat_label)
+        self.refresh_stat_colors()
 
         self.play_rectangle = PlayCardRectangle(self.game, self)
         # Created last so it is drawn after this card's image, otherwise the
@@ -168,14 +182,71 @@ class Card(Entity):
         """Show a stat that was hidden because it started at 0."""
         self.statsText[stat] = Text(self.game, font_size='small')
         self.statIcons[stat] = StatIcon(self.game, stat)
-        if stat == self.stats['Growth Type']:
-            self.statsText[stat].color = LIGHTCYAN
+
+    def stat_color(self, stat):
+        """Red below the card's starting value, green above it. At its
+        starting value, the stat the card grows in is cyan, others white."""
+        # The number on screen, which can lag the real value until its popup
+        # plays, so colour and number always agree.
+        shown = self.statsText[stat].str if stat in self.statsText else ''
+        value = int(shown) if shown.lstrip('-').isdigit() else self.stats[stat]
+        base = self.base_stats.get(stat, 0)
+        if value < base:
+            return DAMAGED_COLOR
+        if value > base:
+            return BUFFED_COLOR
+        return LIGHTCYAN if stat == self.stats['Growth Type'] else WHITE
+
+    def refresh_stat_colors(self):
+        """Colour and size each number: pulsing if it just changed, else by value."""
+        for stat, text in self.statsText.items():
+            if stat == 'Name':
+                continue
+            flash = self.stat_flash.get(stat)
+            if flash is not None:
+                flash[0] -= 1
+                color, grown = flash[1], flash[0] > FLASH_FRAMES - GROW_FRAMES
+                if flash[0] <= 0:
+                    del self.stat_flash[stat]
+            else:
+                color, grown = self.stat_color(stat), False
+            font = self.game.fonts['medium' if grown else 'small']
+            if text.font is not font:
+                text.font = font
+                text._last_render_key = None  # Re-render at the new size
+            text.color = color
+
+    def stat_anchor(self, stat):
+        """Where a change to this stat pops up: just right of its number, from
+        where it slides right along the same line, over the art."""
+        icon = self.statIcons.get(stat)
+        if icon is None:
+            return None
+        text = self.statsText[stat]
+        right = text.transform_component.position.x + text.font.size(text.str)[0]
+        return pygame.Vector2(right + 6, icon.position.y)
+
+    def flash_stat(self, stat, change):
+        """Pulse a number that just changed: briefly bigger, green or red."""
+        if change:
+            self.stat_flash[stat] = [FLASH_FRAMES, LIGHT_GREEN if change > 0 else LIGHT_RED]
+
+    def on_hit(self):
+        """Shake, with a red flash drawn by the card's TargetHighlight."""
+        self.hit_frames = SHAKE_FRAMES
+
+    def hit_strength(self):
+        """1 right after a hit, falling to 0 as the shake ends."""
+        return self.hit_frames / SHAKE_FRAMES
 
     def on_delete(self):
+        # The hit that destroyed this card still pops up where it was.
+        self.stats_component.flush(popups_only=True)
         for statsText in self.statsText:
             self.statsText[statsText].delete()
         for icon in self.statIcons.values():
             icon.delete()
+        self.statBacking.delete()
 
         for arrow in self.impaledArrows:
             arrow.delete()
@@ -187,8 +258,17 @@ class Card(Entity):
         self.target_highlight.delete()
 
     def update(self):
-        layout_stat_lines(self.transform_component.position, self.statsText,
-                          self.statIcons, self.statsText['Name'].height)
+        if self.hit_frames > 0:
+            self.hit_frames -= 1
+            strength = SHAKE_PIXELS * self.hit_frames / SHAKE_FRAMES
+            self.shake_offset = pygame.Vector2(math.sin(self.hit_frames * 2.2) * strength, 0)
+        else:
+            self.shake_offset = pygame.Vector2(0, 0)
+        self.image_component.position_offset = self.shake_offset
+
+        self.refresh_stat_colors()
+        layout_stat_lines(self.transform_component.position + self.shake_offset, self.statsText,
+                          self.statIcons, self.game.fonts['small'].get_linesize(), self.statBacking)
         if self.recoil_timer:
             self.recoil_timer.update()
 
@@ -201,12 +281,10 @@ class Card(Entity):
         
         if target.stats['Health'] <= 0:
             devourable_stats = [stat for stat in list(self.stats) if stat not in ['Growth Type', 'Mana', 'Name', 'base_health'] and self.stats[stat] > 0][:self.stats['Devour']]
-            i = 0
             for stat in devourable_stats:
                 if 'base_health' in target.stats:
-                    i += 1
-
-                    self.stats_component.set_stat(stat, self.stats[stat] + (target.stats['base_health'] if stat == 'Health' else target.stats[stat]), delay=i * 1000)
+                    # StatsComponent shows each gain in turn, one after another.
+                    self.stats_component.set_stat(stat, self.stats[stat] + (target.stats['base_health'] if stat == 'Health' else target.stats[stat]))
             
             self.stats_component.set_stat(self.stats['Growth Type'], self.stats[self.stats['Growth Type']] + 1)
             if isinstance(target, Card):

@@ -23,9 +23,20 @@ class TargetHighlight(Entity):
         self.surface.fill((*RED, 60))
         pygame.draw.rect(self.surface, RED, self.surface.get_rect(), self.outline_thickness)
 
+        # Red flash while the card shakes from a hit
+        self.hit_surface = pygame.Surface((width, height), pygame.SRCALPHA)
+        self.hit_surface.fill((255, 40, 40))
+
     def draw(self):
         self.game.screen.blit(self.surface, self.card.transform_component.rect.topleft)
+
+    def draw_hit_flash(self):
+        self.hit_surface.set_alpha(int(130 * self.card.hit_strength()))
+        position = pygame.Vector2(self.card.transform_component.rect.topleft) + self.card.shake_offset
+        self.game.screen.blit(self.hit_surface, position)
 
     def update(self):
         if self.card.is_attack_target():
             self.draw()
+        if self.card.hit_frames > 0:
+            self.draw_hit_flash()

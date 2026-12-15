@@ -36,7 +36,7 @@ def test_health_label_never_shows_a_negative_number(game):
 
     player.update()
 
-    assert player.statsText['Health'].str == 'Health: 0'
+    assert player.statsText['Health'].str == '0'
 
 
 # Fatigue

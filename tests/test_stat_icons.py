@@ -63,6 +63,7 @@ def test_stat_change_updates_the_number_only(game):
     card = card_on_screen(game, 'Bird')
 
     card.stats_component.set_stat('Health', 5)
+    card.stats_component.flush()
 
     assert card.statsText['Health'].str == '5'
 
@@ -72,6 +73,7 @@ def test_a_stat_that_starts_at_zero_gains_an_icon_when_it_grows(game):
     assert 'Armor' not in card.statIcons
 
     card.stats_component.set_stat('Armor', 1)
+    card.stats_component.flush()
 
     assert isinstance(card.statIcons['Armor'], StatIcon)
     assert card.statsText['Armor'].str == '1'
@@ -86,3 +88,46 @@ def test_destroying_a_card_removes_its_icons(game):
     card.delete()
 
     assert not any(icon in game.currentState.gameObjects for icon in icons)
+
+
+def test_player_stats_show_an_icon_beside_each_number(game):
+    from card_game.entities.player import Player
+
+    player = Player(game, 0, ['Bird'])
+    player.update()
+
+    assert set(player.statIcons) == {'Health', 'Mana'}
+    assert player.statsText['Health'].str == '20'
+    assert player.statsText['Mana'].str == '1/1'
+    for stat, icon in player.statIcons.items():
+        text = player.statsText[stat].transform_component.position
+        assert icon.position.x < text.x
+        assert text.y <= icon.position.y < text.y + player.statsText[stat].height
+
+
+def test_card_stats_have_a_dark_backing_behind_them(game):
+    card = card_on_screen(game, 'Bird')
+    objects = game.currentState.gameObjects
+    backing = card.statBacking
+
+    for stat, icon in card.statIcons.items():
+        text = card.statsText[stat].transform_component
+        text_rect = pygame.Rect(text.position, text.rect.size)
+        assert backing.rect.collidepoint(icon.position)
+        assert backing.rect.left <= text_rect.left and text_rect.right <= backing.rect.right
+        # Drawn underneath: created before the icons and numbers
+        assert objects.index(backing) < objects.index(icon)
+        assert objects.index(backing) < objects.index(card.statsText[stat])
+
+    name = card.statsText['Name'].transform_component
+    assert backing.rect.top >= name.position.y + card.statsText['Name'].height - 2
+
+
+def test_destroying_a_card_removes_its_backing(game):
+    card = card_on_screen(game, 'Bird')
+    game.currentState.players = [type('P', (), {'field': [card]})()]
+    card.emptyZone = type('Z', (), {'isFull': 1})()
+
+    card.delete()
+
+    assert card.statBacking not in game.currentState.gameObjects

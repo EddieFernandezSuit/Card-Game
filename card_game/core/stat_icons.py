@@ -31,11 +31,13 @@ def _health(surface, d):
 
 
 def _damage(surface, d):
-    pygame.draw.polygon(surface, (225, 230, 240),
-                        _points(d, (.95, .05), (.9, .2), (.42, .68), (.32, .58), (.8, .1)))
-    pygame.draw.line(surface, (200, 160, 60), (.18 * d, .56 * d), (.44 * d, .82 * d), int(.12 * d))
-    pygame.draw.line(surface, (125, 75, 40), (.3 * d, .7 * d), (.1 * d, .9 * d), int(.11 * d))
-    pygame.draw.circle(surface, (200, 160, 60), (.09 * d, .91 * d), .08 * d)
+    # A broad blade so the sword still reads at card size.
+    pygame.draw.polygon(surface, (235, 238, 245),
+                        _points(d, (.97, .03), (.94, .24), (.45, .73), (.27, .55), (.76, .06)))
+    pygame.draw.line(surface, (160, 170, 190), (.9 * d, .1 * d), (.38 * d, .62 * d), int(.05 * d))
+    pygame.draw.line(surface, (225, 175, 55), (.14 * d, .52 * d), (.48 * d, .86 * d), int(.15 * d))
+    pygame.draw.line(surface, (140, 85, 45), (.3 * d, .7 * d), (.1 * d, .9 * d), int(.14 * d))
+    pygame.draw.circle(surface, (225, 175, 55), (.09 * d, .91 * d), .09 * d)
 
 
 def _splash(surface, d):
@@ -99,8 +101,9 @@ def stat_icon(stat, size=18):
 
         outline = pygame.mask.from_surface(shape).to_surface(
             setcolor=(10, 10, 15, 255), unsetcolor=(0, 0, 0, 0))
-        # Padding around the shape so its outline is not cut off at the edges.
-        width = SUPERSAMPLE
+        # About 1.5px of outline after scaling, and padding so it is not
+        # cut off at the edges.
+        width = SUPERSAMPLE * 3 // 2
         framed = pygame.Surface((big + width * 2, big + width * 2), pygame.SRCALPHA)
         for dx in (0, width, width * 2):
             for dy in (0, width, width * 2):

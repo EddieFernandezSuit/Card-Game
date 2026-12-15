@@ -18,7 +18,7 @@ class DeckBuilderCard(Entity):
             ImageComponent(self.game, filePath=asset_path('images', self.cardName.lower() + '.jpg'), entity=self),
             ClickComponent(entity=self)
         )
-        self.statsText, self.statIcons = make_stat_lines(self.game, self.stats)
+        self.statsText, self.statIcons, self.statBacking = make_stat_lines(self.game, self.stats)
         self.statsText[self.stats['Growth Type']].color = LIGHTCYAN
 
     def on_click(self):
@@ -26,7 +26,8 @@ class DeckBuilderCard(Entity):
 
     def update(self):
         textHeight = self.game.fonts['small'].size('A')[1]
-        layout_stat_lines(self.transform_component.position, self.statsText, self.statIcons, textHeight)
+        layout_stat_lines(self.transform_component.position, self.statsText, self.statIcons, textHeight,
+                          self.statBacking)
 
     on_init.__annotations__ = {'cardName': str, 'position': 'Tuple[int, int]', 'return': None}
     
