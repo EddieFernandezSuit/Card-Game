@@ -5,6 +5,8 @@ from card_game.components.image_component import ImageComponent
 from card_game.components.transform_component import TransformComponent
 from card_game.core.paths import asset_path
 
+ARROW_SCALE = 0.75
+
 class Arrow(Entity):
     def on_init(self, origin_object, target_object):
         self.used = 0
@@ -16,6 +18,11 @@ class Arrow(Entity):
             TransformComponent(self.game, self.origin_object.transform_component.rect.center, speed=50),
             ImageComponent(self.game, filePath=asset_path('images/arrow.jpg'), entity=self)
         )
+
+        # Draw the arrow a bit smaller than its image file
+        image = self.image_component.image
+        self.image_component.image = pygame.transform.smoothscale(
+            image, (round(image.get_width() * ARROW_SCALE), round(image.get_height() * ARROW_SCALE)))
 
         self.transform_component.direction = (pygame.Vector2(self.target_object.transform_component.rect.center) - self.transform_component.rect.center).normalize()
         self.image_component.set_rotation(math.degrees(math.atan2(*self.transform_component.direction)) + 180)

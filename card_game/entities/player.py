@@ -4,6 +4,7 @@ from card_game.entities.entity import Entity
 from card_game.entities.card import Card
 from card_game.entities.zone import Zone
 from card_game.entities.stat_icon import StatIcon
+from card_game.entities.stat_popup import beside_number
 from card_game.entities.text import Text
 from card_game.core.constants import *
 from card_game.core.paths import data_path
@@ -13,7 +14,6 @@ import json
 
 PLAYER_ICON_SIZE = 34
 PLAYER_ICON_GAP = 10
-PLAYER_POPUP_GAP = 6
 PLAYER_FLASH_FRAMES = 30
 
 
@@ -115,16 +115,19 @@ class Player(Entity):
 
     # Stat-change feedback (used by StatsComponent)
     popup_font = 'medium'
-    popup_direction = -1  # Slide left, away from the number
-
 
     def stat_label(self, value):
-        return str(value)  # update() rewrites the labels every frame anyway
+        return str(max(0, value))
 
     def stat_anchor(self, stat):
-        """Changes start just left of the stat's icon and slide left."""
-        icon = self.statIcons.get(stat)
-        return icon.position + pygame.Vector2(-PLAYER_POPUP_GAP, 0) if icon is not None else None
+        """Changes unroll to the right of the number, as on cards."""
+        text = self.statsText.get(stat)
+        if text is None:
+            return None
+        if stat == 'Mana':
+            # Mana shows as "2/5"; place the scroll after the whole label.
+            text.str = f'{self.stats["Mana"]}/{self.totalMana}'
+        return beside_number(text)
 
     def flash_stat(self, stat, change):
         if change and stat in self.statsText:

@@ -4,7 +4,8 @@ from card_game.components.stats_component import FIRST_SHOW_FRAMES, SHOW_SPACING
 from card_game.core.constants import LIGHT_GREEN, LIGHT_RED, LIGHTCYAN, WHITE
 from card_game.entities.card import FLASH_FRAMES, GROW_FRAMES, SHAKE_FRAMES, Card
 from card_game.entities.player import Player
-from card_game.entities.stat_popup import StatPopup, change_color, change_text
+from card_game.entities.stat_popup import (
+    GAIN_INK, LOSS_INK, POPUP_FRAMES, UNROLL_FRAMES, StatPopup, change_color, change_text)
 
 
 def card_on_screen(game, name='Bird', player_num=0):
@@ -66,9 +67,9 @@ def test_devour_gains_are_shown_in_turn(game):
 
     shark.deal_damage(victim)
 
-    queued = [stat for _, stat, _, _ in shark.stats_component.pending]
+    queued = [item[1] for item in shark.stats_component.pending]
     assert len(queued) >= 2
-    waits = [frames for frames, _, _, _ in shark.stats_component.pending]
+    waits = [item[0] for item in shark.stats_component.pending]
     assert waits == sorted(waits) and len(set(waits)) == len(waits)
     assert shark.stats['Health'] > before['Health']  # Already applied
 
@@ -76,8 +77,8 @@ def test_devour_gains_are_shown_in_turn(game):
 # Popups
 
 def test_popup_text_and_colour_follow_the_change():
-    assert change_text(2) == '+2' and change_color(2) == LIGHT_GREEN
-    assert change_text(-3) == '-3' and change_color(-3) == LIGHT_RED
+    assert change_text(2) == '+2' and change_color(2) == GAIN_INK
+    assert change_text(-3) == '-3' and change_color(-3) == LOSS_INK
     assert change_text(0) == '0'
 
 
@@ -91,28 +92,54 @@ def test_popup_starts_at_the_changed_stat(game):
     icon = card.statIcons['Damage'].position
     number = card.statsText['Damage']
     number_right = number.transform_component.position.x + number.font.size(number.str)[0]
+    icon_middle = icon.y + card.statIcons['Damage'].image.get_height() / 2
     # On the same line, just right of the number, so other stats stay visible
     assert number_right < popup.start.x <= number_right + 10
-    assert abs(popup.start.y - icon.y) <= 4
+    assert abs(popup.start.y - icon_middle) <= 3
 
 
-def test_card_popup_slides_right_along_its_line_then_removes_itself(game):
+def scroll_widths(popup, frames):
+    widths = []
+    for _ in range(frames):
+        popup.update()
+        widths.append(popup.rect().width)
+    return widths
+
+
+def test_scroll_unrolls_right_holds_then_rolls_up_and_goes(game):
     card = card_on_screen(game)
     card.stats_component.set_stat('Health', 1)
     card.stats_component.flush()
     popup = popups(game)[0]
-    start = popup.position()
+    left = popup.rect().left
 
-    for _ in range(40):
+    opening = scroll_widths(popup, UNROLL_FRAMES)
+    assert opening == sorted(opening) and opening[0] < opening[-1]
+
+    held = scroll_widths(popup, POPUP_FRAMES - 2 * UNROLL_FRAMES)
+    assert len(set(held)) == 1 and held[0] == opening[-1]
+
+    closing = scroll_widths(popup, UNROLL_FRAMES - 1)
+    assert closing == sorted(closing, reverse=True) and closing[-1] < held[0]
+    assert popup.rect().left == left  # Anchored at the stat; only the right end moves
+
+    for _ in range(5):
         popup.update()
-    moved = popup.position()
-    assert moved.x > start.x + 20
-    assert moved.y == start.y
-
-    for _ in range(200):
-        popup.update()
-
     assert popup not in game.currentState.gameObjects
+
+
+def test_scroll_shows_the_change_in_coloured_ink(game):
+    card = card_on_screen(game)
+    card.stats_component.set_stat('Health', 1)
+    card.stats_component.flush()
+    popup = popups(game)[0]
+    for _ in range(UNROLL_FRAMES + 1):
+        popup.update()
+
+    area = popup.rect()
+    pixels = {tuple(game.screen.get_at((x, y)))[:3]
+              for x in range(area.left, area.right) for y in range(area.top, area.bottom)}
+    assert any(r > 120 and g < 80 and b < 80 for r, g, b in pixels)  # Red ink for a loss
 
 
 def test_a_destroyed_card_still_shows_the_killing_blow(game):
@@ -205,7 +232,7 @@ def test_hit_flash_is_drawn_while_shaking(game, monkeypatch):
 
 # Players
 
-def test_player_changes_pop_up_beside_the_icon_and_flash(game):
+def test_player_changes_unroll_right_of_the_number_and_flash(game):
     game.screen = pygame.Surface((game.SCREEN_WIDTH, game.SCREEN_HEIGHT))
     player = Player(game, 0, ['Bird'])
 
@@ -214,13 +241,13 @@ def test_player_changes_pop_up_beside_the_icon_and_flash(game):
     player.update()
 
     popup = popups(game)[0]
-    icon_x = player.statIcons['Health'].position.x
-    start = popup.position()
-    assert start.x + popup.image.get_width() <= icon_x  # Clear of the icon
-    for _ in range(40):
+    number = player.statsText['Health']
+    number_right = number.transform_component.position.x + number.font.size(number.str)[0]
+    # Same side as on cards: after the number
+    assert number_right < popup.start.x <= number_right + 10
+    for _ in range(UNROLL_FRAMES):
         popup.update()
-    assert popup.position().x < start.x - 20  # Slides left, away from the number
-    assert popup.position().y == start.y
+    assert popup.rect().right <= game.SCREEN_WIDTH  # Fits on screen
     assert player.statsText['Health'].color == WHITE
 
     for _ in range(40):
@@ -240,3 +267,30 @@ def test_colour_matches_the_number_shown_until_its_popup_plays(game):
     for _ in range(FLASH_FRAMES + 1):
         card.update()
     assert card.statsText['Damage'].color == LIGHT_GREEN
+
+
+def test_a_newer_change_replaces_that_stats_popup(game):
+    card = card_on_screen(game)
+
+    card.stats_component.set_stat('Health', 1)
+    card.stats_component.set_stat('Health', 2)
+    card.stats_component.set_stat('Damage', 2)
+    card.stats_component.flush()
+
+    shown = sorted((p.text, p.start.y) for p in popups(game))
+    assert [text for text, _ in shown] == ['+1', '+1']  # Health +1, Damage +1
+    assert shown[0][1] != shown[1][1]  # On different lines
+
+
+def test_player_mana_scroll_starts_after_the_whole_label(game):
+    game.screen = pygame.Surface((game.SCREEN_WIDTH, game.SCREEN_HEIGHT))
+    player = Player(game, 0, ['Bird'])
+    player.totalMana = 3
+    player.stats['Mana'] = 3
+
+    player.stats_component.set_stat('Mana', 1)
+    player.stats_component.flush()
+
+    number = player.statsText['Mana']
+    label_right = number.transform_component.position.x + number.font.size('1/3')[0]
+    assert popups(game)[0].start.x > label_right

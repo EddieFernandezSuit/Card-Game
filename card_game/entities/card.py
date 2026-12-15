@@ -8,11 +8,13 @@ from card_game.entities.arrow import Arrow
 from card_game.entities.play_card_rectangle import PlayCardRectangle
 from card_game.entities.selected_text import SelectedCardMarker
 from card_game.entities.stat_icon import StatIcon, layout_stat_lines, make_stat_lines
+from card_game.entities.stat_popup import beside_number
 from card_game.entities.target_highlight import TargetHighlight
 from card_game.core.constants import *
 from card_game.core.paths import asset_path, data_path
 from card_game.core import timer
 from card_game.core.match_stats import record
+from card_game.core.sounds import CARD_DEATH, LEVEL_UP, play_sound
 import pygame
 import json
 import math
@@ -21,6 +23,7 @@ import math
 FLASH_FRAMES = 40   # how long a changed number stays highlighted
 GROW_FRAMES = 14    # how long it is drawn bigger at the start
 SHAKE_FRAMES = 18
+LEVEL_UP_DELAY_FRAMES = 45  # About 0.4 seconds after the kill
 SHAKE_PIXELS = 5
 DAMAGED_COLOR = LIGHT_RED
 BUFFED_COLOR = LIGHT_GREEN
@@ -217,14 +220,11 @@ class Card(Entity):
             text.color = color
 
     def stat_anchor(self, stat):
-        """Where a change to this stat pops up: just right of its number, from
-        where it slides right along the same line, over the art."""
-        icon = self.statIcons.get(stat)
-        if icon is None:
+        """Changes unroll to the right of the stat's number, over the art."""
+        if stat not in self.statIcons:
             return None
-        text = self.statsText[stat]
-        right = text.transform_component.position.x + text.font.size(text.str)[0]
-        return pygame.Vector2(right + 6, icon.position.y)
+        # Measured at the pulse size, so the growing number doesn't hit the scroll
+        return beside_number(self.statsText[stat], self.game.fonts['medium'])
 
     def flash_stat(self, stat, change):
         """Pulse a number that just changed: briefly bigger, green or red."""
@@ -286,9 +286,14 @@ class Card(Entity):
                     # StatsComponent shows each gain in turn, one after another.
                     self.stats_component.set_stat(stat, self.stats[stat] + (target.stats['base_health'] if stat == 'Health' else target.stats[stat]))
             
-            self.stats_component.set_stat(self.stats['Growth Type'], self.stats[self.stats['Growth Type']] + 1)
+            # Level up: heard as its +1 appears, after any Devour gains and a
+            # short pause so it doesn't blur with the death sound
+            self.stats_component.set_stat(self.stats['Growth Type'], self.stats[self.stats['Growth Type']] + 1,
+                                          delay=LEVEL_UP_DELAY_FRAMES,
+                                          on_show=lambda: play_sound(self.game, LEVEL_UP))
             if isinstance(target, Card):
                 record(self.state, 'destroyed', self.playerNum)
+                play_sound(self.game, CARD_DEATH)
             target.delete()
 
     def attack(self, targets):

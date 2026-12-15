@@ -12,14 +12,13 @@ class StatsComponent(Entity):
     """Changes an entity's stats and shows each change on screen.
 
     The value changes at once, because game rules read it. What the player
-    sees (the number on the card, a popup rising from that stat, a pulse,
+    sees (the number on the card, a scroll unrolling beside that stat, a pulse,
     a shake when hit) happens together a moment later, one change at a time.
 
     The entity can provide, all optional:
       stat_label(value)     text beside a stat's icon (default "3 Health")
       add_stat_line(stat)   create the line for a stat that was hidden at 0
       stat_anchor(stat)     where that stat's popup starts
-      popup_direction       1 to slide popups right (default), -1 left
       flash_stat(stat, change)  pulse the number
       on_hit()              react to losing health
     """
@@ -28,22 +27,24 @@ class StatsComponent(Entity):
         super().__init__(entity.game)
         self.stats = stats
         self.entity = entity
-        # [frames_left, stat, new_value, change], in the order to show them
+        # [frames_left, stat, new_value, change, on_show], in the order to show them
         self.pending = []
+        self.popups = {}  # stat -> its latest StatPopup
 
-    def set_stat(self, stat_name, new_stat, delay=0):
-        """Set a stat now and queue showing the change. ``delay`` adds frames."""
+    def set_stat(self, stat_name, new_stat, delay=0, on_show=None):
+        """Set a stat now and queue showing the change. ``delay`` adds frames.
+        ``on_show`` is called when the change appears, e.g. to play a sound."""
         change = new_stat - self.stats[stat_name]
         self.stats[stat_name] = new_stat
         wait = FIRST_SHOW_FRAMES + SHOW_SPACING_FRAMES * len(self.pending) + delay
-        self.pending.append([wait, stat_name, new_stat, change])
+        self.pending.append([wait, stat_name, new_stat, change, on_show])
 
     def update(self):
         for item in self.pending:
             item[0] -= 1
         while self.pending and self.pending[0][0] <= 0:
-            _, stat, value, change = self.pending.pop(0)
-            self.show_change(stat, value, change)
+            _, stat, value, change, on_show = self.pending.pop(0)
+            self.show_change(stat, value, change, on_show=on_show)
 
     def flush(self, popups_only=False):
         """Show every queued change now.
@@ -52,11 +53,13 @@ class StatsComponent(Entity):
         killed it still shows where it was, without touching its own lines.
         """
         pending, self.pending = self.pending, []
-        for _, stat, value, change in pending:
-            self.show_change(stat, value, change, popups_only)
+        for _, stat, value, change, on_show in pending:
+            self.show_change(stat, value, change, popups_only, on_show)
 
-    def show_change(self, stat, value, change, popups_only=False):
+    def show_change(self, stat, value, change, popups_only=False, on_show=None):
         entity = self.entity
+        if on_show is not None:
+            on_show()
         if not popups_only:
             if stat not in entity.statsText:
                 add_stat_line = getattr(entity, 'add_stat_line', None)
@@ -71,8 +74,13 @@ class StatsComponent(Entity):
         position = anchor(stat) if anchor else None
         if position is None:
             position = entity.transform_component.position
-        StatPopup(self.game, stat, change, position, getattr(entity, 'popup_font', 'small'),
-                  getattr(entity, 'popup_direction', 1))
+        # A newer change to the same stat replaces its popup, so they never
+        # pile up on one line (e.g. a recoil hit, then a Drain heal).
+        old = self.popups.get(stat)
+        if old is not None and old in self.game.currentState.gameObjects:
+            old.delete()
+        self.popups[stat] = StatPopup(self.game, stat, change, position,
+                                      getattr(entity, 'popup_font', 'small'))
 
         if popups_only:
             return

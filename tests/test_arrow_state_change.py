@@ -109,3 +109,24 @@ def test_state_stops_updating_objects_after_a_state_switch():
     assert before.updates == 1
     assert after.updates == 0
     assert game.currentState.state_name == 'victory'
+
+
+def test_arrows_are_drawn_smaller_than_their_image():
+    from card_game.entities.arrow import ARROW_SCALE
+    from card_game.core.paths import asset_path
+
+    pygame.display.init()
+    pygame.display.set_mode((1, 1))
+    full = pygame.image.load(asset_path('images/arrow.jpg'))
+    assert ARROW_SCALE < 1
+    # A vertical arrow is not rotated much, so its size shows the scale
+    game = FakeGame()
+    game.currentState = GameState(game, 'play')
+    origin = type('O', (), {})()
+    target = type('T', (), {})()
+    origin.transform_component = type('TC', (), {'rect': pygame.Rect(100, 300, 10, 10)})()
+    target.transform_component = type('TC', (), {'rect': pygame.Rect(100, 100, 10, 10)})()
+    arrow = Arrow(game, origin, target)
+    width, height = arrow.image_component.image.get_size()
+    assert height <= full.get_height() * ARROW_SCALE + 2
+    assert height >= full.get_height() * ARROW_SCALE - 2
