@@ -21,6 +21,17 @@
         "Drain": 0,
         "Devour": 0
     },
+    "Ant": {
+        "Name": "Ant",
+        "Growth Type": "Armor",
+        "Mana": 2,
+        "Health": 2,
+        "Damage": 1,
+        "Splash": 0,
+        "Armor": 1,
+        "Drain": 0,
+        "Devour": 0
+    },
     "Turtle": {
         "Name": "Turtle",
         "Growth Type": "Splash",
